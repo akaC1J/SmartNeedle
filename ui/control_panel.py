@@ -75,14 +75,14 @@ class ControlPanel(ctk.CTkScrollableFrame):
         w_row = ctk.CTkFrame(self, fg_color='transparent')
         w_row.pack(**p, fill='x')
         ctk.CTkLabel(w_row, text='Реальная ширина:').pack(side='left')
-        self._size_w_var = tk.StringVar(value='50')
+        self._size_w_var = tk.StringVar(value='100')
         ctk.CTkEntry(w_row, textvariable=self._size_w_var, width=52).pack(
             side='left', padx=4)
 
         h_row = ctk.CTkFrame(self, fg_color='transparent')
         h_row.pack(**p, fill='x')
         ctk.CTkLabel(h_row, text='Реальная высота:').pack(side='left')
-        self._size_h_var = tk.StringVar(value='50')
+        self._size_h_var = tk.StringVar(value='100')
         ctk.CTkEntry(h_row, textvariable=self._size_h_var, width=52).pack(
             side='left', padx=4)
 
@@ -144,6 +144,14 @@ class ControlPanel(ctk.CTkScrollableFrame):
 
         _separator(self)
 
+        self._btn_preview = ctk.CTkButton(
+            self, text='👁   Предпросмотр',
+            command=self._on_preview,
+            state='disabled',
+            height=36,
+        )
+        self._btn_preview.pack(padx=10, pady=(6, 2), fill='x')
+
         # Slice action button
         self._btn_slice = ctk.CTkButton(
             self, text='✂   Нарезать PDF',
@@ -152,7 +160,7 @@ class ControlPanel(ctk.CTkScrollableFrame):
             font=ctk.CTkFont(size=13, weight='bold'),
             height=40,
         )
-        self._btn_slice.pack(padx=10, pady=(6, 4), fill='x')
+        self._btn_slice.pack(padx=10, pady=(2, 4), fill='x')
 
         # Status label (multiline feedback)
         self._lbl_status = ctk.CTkLabel(
@@ -200,6 +208,14 @@ class ControlPanel(ctk.CTkScrollableFrame):
     def _on_orient_changed(self, _value: str) -> None:
         self._app.update_tile_count()
 
+    def _on_preview(self) -> None:
+        try:
+            overlap = float(self._overlap_var.get().replace(',', '.'))
+        except ValueError:
+            messagebox.showerror('Ошибка', 'Введите числовой нахлёст.')
+            return
+        self._app.open_preview(overlap, self._orientation.get())
+
     def _on_slice(self) -> None:
         try:
             overlap = float(self._overlap_var.get().replace(',', '.'))
@@ -213,6 +229,7 @@ class ControlPanel(ctk.CTkScrollableFrame):
     def set_pdf_loaded(self, page_count: int) -> None:
         self._lbl_page_total.configure(text=f'/ {page_count}')
         self._page_var.set('1')
+        self._btn_preview.configure(state='normal')
         self._btn_slice.configure(state='normal')
         self.set_status('')
 

@@ -187,9 +187,30 @@ class App(ctk.CTk):
         self._panel.set_status(
             f'Готово! {rows * cols} листов ({rows}×{cols}).', '#4caf50'
         )
+
+    def open_preview(self, overlap_mm: float, orientation: str) -> None:
+        if self._loader.doc is None:
+            return
+        a4_size = self._get_a4_size()
+        self._panel.set_status('Формирую предпросмотр…', '#ffb74d')
+        self.update()
+        try:
+            data, rows, cols = slicer_mod.slice_to_bytes(
+                doc=self._loader.doc,
+                page_num=self._current_page,
+                scale_x=self._calib.scale_x,
+                scale_y=self._calib.scale_y,
+                a4_size_mm=a4_size,
+                overlap_mm=overlap_mm,
+            )
+        except Exception as exc:
+            messagebox.showerror('Ошибка предпросмотра', str(exc))
+            self._panel.set_status('Ошибка.', '#ef5350')
+            return
+        self._panel.set_status('')
         TilePreviewWindow(
             self,
-            pdf_path=out_path,
+            pdf_source=data,
             rows=rows,
             cols=cols,
             a4_size_mm=a4_size,

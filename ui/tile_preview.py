@@ -58,7 +58,7 @@ class TilePreviewWindow(ctk.CTkToplevel):
     def __init__(
         self,
         master,
-        pdf_path: str,
+        pdf_source: str | bytes,
         rows: int,
         cols: int,
         a4_size_mm: tuple[float, float],
@@ -111,7 +111,7 @@ class TilePreviewWindow(ctk.CTkToplevel):
         self._hq_timer: str | None = None
 
         self._build_ui()
-        self._load_tiles(pdf_path)
+        self._load_tiles(pdf_source)
 
     # ─────────────────────────────────────────── UI construction
 
@@ -161,9 +161,13 @@ class TilePreviewWindow(ctk.CTkToplevel):
 
     # ─────────────────────────────────────────── tile loading
 
-    def _load_tiles(self, pdf_path: str) -> None:
+    def _load_tiles(self, pdf_source: str | bytes) -> None:
         """Render every page of the sliced PDF into PIL images."""
-        doc = fitz.open(pdf_path)
+        if isinstance(pdf_source, (str, bytes)):
+            doc = fitz.open(pdf_source) if isinstance(pdf_source, str) \
+                else fitz.open(stream=pdf_source, filetype='pdf')
+        else:
+            doc = fitz.open(pdf_source)
         mat = fitz.Matrix(_RENDER_DPI / 72.0, _RENDER_DPI / 72.0)
         try:
             for i in range(min(doc.page_count, self._n)):
