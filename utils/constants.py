@@ -9,7 +9,7 @@ PT_PER_MM = 72.0 / 25.4   # ≈ 2.8346 pt/mm
 MM_PER_PT = 25.4 / 72.0   # ≈ 0.3528 mm/pt
 
 # Default parameter values
-DEFAULT_OVERLAP_MM = 10.0
+DEFAULT_OVERLAP_MM = 20.0
 
 # Preview rendering resolution (dpi)
 PREVIEW_DPI = 150

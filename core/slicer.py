@@ -90,6 +90,9 @@ def slice_pdf(
     a4_w_pt = a4_w_mm * PT_PER_MM
     a4_h_pt = a4_h_mm * PT_PER_MM
 
+    # Source page boundary in PDF points (used to clamp edge-tile clips)
+    page_rect = fitz.Rect(0, 0, page_w_pt, page_h_pt)
+
     out_doc = fitz.open()
     try:
         for r in range(rows):
@@ -101,7 +104,7 @@ def slice_pdf(
                 phys_x0 = c * step_w_mm
                 phys_y0 = r * step_h_mm
 
-                # Clip rect in source PDF points (X and Y corrected independently)
+                # Desired clip window in source PDF points (may exceed page bounds)
                 src_rect = fitz.Rect(
                     phys_x0 * PT_PER_MM / scale_x,
                     phys_y0 * PT_PER_MM / scale_y,
@@ -109,14 +112,31 @@ def slice_pdf(
                     (phys_y0 + a4_h_mm) * PT_PER_MM / scale_y,
                 )
 
+                # Clamp clip to source page so fitz doesn't stretch edge tiles.
+                # show_pdf_page internally intersects clip with the page rect and
+                # maps the result to the full target_rect — stretching content when
+                # src_rect extends far beyond the page (large overlap → small step →
+                # last tile has little real content that then fills the whole A4).
+                clip_rect = src_rect & page_rect
+
+                # Map clip_rect to the proportional sub-region of A4 so the
+                # physical scale stays identical to interior tiles (scale_x / scale_y).
+                sc_x = a4_w_pt / src_rect.width   # == scale_x
+                sc_y = a4_h_pt / src_rect.height  # == scale_y
+                target_rect = fitz.Rect(
+                    (clip_rect.x0 - src_rect.x0) * sc_x,
+                    (clip_rect.y0 - src_rect.y0) * sc_y,
+                    (clip_rect.x1 - src_rect.x0) * sc_x,
+                    (clip_rect.y1 - src_rect.y0) * sc_y,
+                )
+
                 # New A4 output page
                 out_page = out_doc.new_page(width=a4_w_pt, height=a4_h_pt)
-                target_rect = fitz.Rect(0, 0, a4_w_pt, a4_h_pt)
 
                 # Place vector content (quality fully preserved)
                 out_page.show_pdf_page(
                     target_rect, doc, page_num,
-                    clip=src_rect,
+                    clip=clip_rect,
                     keep_proportion=False,
                 )
 
@@ -148,10 +168,11 @@ def _draw_crop_marks(
       - gray crosshairs (+) at the four corners
       - red dashed lines connecting the crosshairs — the actual cut lines
     """
-    left   = overlap_mm           if c > 0        else 0.0
-    right  = a4_w_mm - overlap_mm if c < cols - 1 else a4_w_mm
-    top    = overlap_mm           if r > 0        else 0.0
-    bottom = a4_h_mm - overlap_mm if r < rows - 1 else a4_h_mm
+    half_o = overlap_mm / 2
+    left   = half_o           if c > 0        else 0.0
+    right  = a4_w_mm - half_o if c < cols - 1 else a4_w_mm
+    top    = half_o           if r > 0        else 0.0
+    bottom = a4_h_mm - half_o if r < rows - 1 else a4_h_mm
 
     # Convert to PDF points
     lp = left   * PT_PER_MM

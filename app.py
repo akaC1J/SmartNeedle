@@ -17,6 +17,7 @@ from core.calibration import CalibrationModel
 from core import slicer as slicer_mod
 from ui.canvas_view import CanvasView
 from ui.control_panel import ControlPanel
+from ui.tile_preview import TilePreviewWindow
 from utils.constants import (
     A4_PORTRAIT_MM, A4_LANDSCAPE_MM,
     MM_PER_PT,
@@ -186,11 +187,13 @@ class App(ctk.CTk):
         self._panel.set_status(
             f'Готово! {rows * cols} листов ({rows}×{cols}).', '#4caf50'
         )
-        messagebox.showinfo(
-            'Нарезка завершена',
-            f'Создано {rows * cols} листов A4\n'
-            f'(сетка {rows} ряд × {cols} кол).\n\n'
-            f'Файл: {out_path}',
+        TilePreviewWindow(
+            self,
+            pdf_path=out_path,
+            rows=rows,
+            cols=cols,
+            a4_size_mm=a4_size,
+            overlap_mm=overlap_mm,
         )
 
     def _on_progress(self, current: int, total: int) -> None:
