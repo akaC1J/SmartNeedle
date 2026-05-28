@@ -30,6 +30,7 @@ jobs:
             --noconfirm --clean --onefile --windowed \
             --collect-data customtkinter \
             --collect-all pymupdf \
+            --hidden-import PIL._tkinter_finder \
             --name SmartNeedle \
             --distpath dist \
             main.py
@@ -59,6 +60,7 @@ jobs:
             --noconfirm --clean --onefile --windowed \
             --collect-data customtkinter \
             --collect-all pymupdf \
+            --hidden-import PIL._tkinter_finder \
             --name SmartNeedle \
             --distpath dist \
             main.py

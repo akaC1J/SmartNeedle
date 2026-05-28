@@ -11,6 +11,7 @@ PYI_FLAGS := \
 	--windowed \
 	--collect-data customtkinter \
 	--collect-all pymupdf \
+	--hidden-import PIL._tkinter_finder \
 	--name $(APP)
 #	--icon assets/icon.png
 

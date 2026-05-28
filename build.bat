@@ -16,6 +16,7 @@ call .venv\Scripts\pip install --quiet pyinstaller
     --windowed ^
     --collect-data customtkinter ^
     --collect-all pymupdf ^
+    --hidden-import PIL._tkinter_finder ^
     --name %APP% ^
     --distpath dist\windows ^
     %MAIN% %ICON%
